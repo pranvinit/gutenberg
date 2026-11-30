@@ -2,7 +2,13 @@
 
 ## Unreleased
 
+### New Features
+
+-   Add an `extends` option so a config file can build on one or more base configs, sharing settings between configs such as `.wp-env.json` and `.wp-env.e2e.json` ([#87173](https://github.com/WordPress/gutenberg/issues/87173)).
+
 ### Bug Fixes
+
+-   Keep an environment's settings when a merged config adds an environment the config it merges over lacks.
 
 -   `wp-env reset` and `wp-env clean` now report a failed database reset or WordPress configuration and exit with a non-zero code instead of reporting success ([#84495](https://github.com/WordPress/gutenberg/pull/84495)).
 

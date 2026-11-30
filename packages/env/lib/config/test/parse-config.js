@@ -9,6 +9,7 @@ import {
 	vi,
 } from 'vitest';
 const require = createRequire( import.meta.url );
+const path = require( 'path' );
 const gotPath = require.resolve( 'got' );
 const originalGot = require( gotPath );
 require.cache[ gotPath ].exports = vi.fn();
@@ -715,5 +716,131 @@ describe( 'parseConfig', () => {
 				'Invalid environment variable: "WP_ENV_MARIADB_VERSION" must be "lts", "latest", or a version such as "10.11" or "11.4.2".'
 			)
 		);
+	} );
+
+	describe( 'extends', () => {
+		const configs = {};
+		beforeEach( () => {
+			for ( const key in configs ) {
+				delete configs[ key ];
+			}
+			readRawConfigFile.mockImplementation(
+				async ( configFile ) => configs[ configFile ] ?? null
+			);
+		} );
+
+		it( 'should apply base configs in order and the config last', async () => {
+			configs[ '/test/gutenberg/.wp-env.json' ] = {
+				extends: [ './.wp-env.base.json', './.wp-env.ports.json' ],
+				port: 9000,
+				config: { CHILD: true },
+			};
+			configs[ '/test/gutenberg/.wp-env.base.json' ] = {
+				phpVersion: '8.2',
+				plugins: [ 'WordPress/BasePlugin#Test' ],
+				port: 7000,
+				config: { BASE: true, SHARED: 'base' },
+				env: { development: { multisite: true } },
+			};
+			configs[ '/test/gutenberg/.wp-env.ports.json' ] = {
+				port: 8000,
+				testsPort: 8001,
+				config: { SHARED: 'ports' },
+			};
+
+			const parsed = await parseConfig( '/test/gutenberg', '/cache' );
+
+			expect( parsed.phpVersion ).toBe( '8.2' );
+			expect( parsed.port ).toBe( 9000 );
+			expect( parsed.testsPort ).toBe( 8001 );
+			expect( parsed.pluginSources ).toEqual( [
+				expect.objectContaining( { basename: 'BasePlugin' } ),
+			] );
+			expect( parsed.config ).toEqual(
+				expect.objectContaining( {
+					BASE: true,
+					SHARED: 'ports',
+					CHILD: true,
+				} )
+			);
+			expect( parsed.env.development.multisite ).toBe( true );
+		} );
+
+		it( 'should resolve paths against the file that declares them', async () => {
+			configs[ '/test/gutenberg/configs/.wp-env.e2e.json' ] = {
+				extends: '../shared/base.json',
+			};
+			configs[ '/test/gutenberg/shared/base.json' ] = {
+				extends: './plugins.json',
+				themes: [ './theme' ],
+			};
+			configs[ '/test/gutenberg/shared/plugins.json' ] = {
+				plugins: [ '../plugin' ],
+			};
+
+			const parsed = await parseConfig(
+				'/test/gutenberg',
+				'/cache',
+				'/test/gutenberg/configs/.wp-env.e2e.json'
+			);
+
+			expect( parsed.pluginSources ).toEqual( [
+				expect.objectContaining( {
+					type: 'local',
+					path: path.resolve( '/test/gutenberg/plugin' ),
+				} ),
+			] );
+			expect( parsed.themeSources ).toEqual( [
+				expect.objectContaining( {
+					type: 'local',
+					path: path.resolve( '/test/gutenberg/shared/theme' ),
+				} ),
+			] );
+		} );
+
+		it( 'throws for a missing base config', async () => {
+			configs[ '/test/gutenberg/.wp-env.json' ] = {
+				extends: './missing.json',
+			};
+
+			await expect(
+				parseConfig( '/test/gutenberg', '/cache' )
+			).rejects.toEqual(
+				new ValidationError(
+					'Invalid /test/gutenberg/.wp-env.json: the config "/test/gutenberg/missing.json" in "extends" does not exist.'
+				)
+			);
+		} );
+
+		it( 'throws for an invalid extends option', async () => {
+			configs[ '/test/gutenberg/.wp-env.json' ] = {
+				extends: [ './base.json', 1 ],
+			};
+
+			await expect(
+				parseConfig( '/test/gutenberg', '/cache' )
+			).rejects.toEqual(
+				new ValidationError(
+					'Invalid /test/gutenberg/.wp-env.json: "extends" must be a path to a config file or an array of paths.'
+				)
+			);
+		} );
+
+		it( 'throws for circular inheritance', async () => {
+			configs[ '/test/gutenberg/.wp-env.json' ] = {
+				extends: './a.json',
+			};
+			configs[ '/test/gutenberg/a.json' ] = {
+				extends: './.wp-env.json',
+			};
+
+			await expect(
+				parseConfig( '/test/gutenberg', '/cache' )
+			).rejects.toEqual(
+				new ValidationError(
+					'Invalid /test/gutenberg/a.json: "extends" loops back to a config that extends it: /test/gutenberg/.wp-env.json -> /test/gutenberg/a.json -> /test/gutenberg/.wp-env.json.'
+				)
+			);
+		} );
 	} );
 } );

@@ -87,7 +87,7 @@ function mergeConfig( config, toMerge ) {
 					continue;
 				}
 
-				config.env[ environment ] = toMerge[ environment ];
+				config.env[ environment ] = toMerge.env[ environment ];
 			}
 
 			continue;

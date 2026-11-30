@@ -349,19 +349,131 @@ function getEnvironmentVarOverrides( cacheDirectoryPath ) {
 /**
  * Parses a raw config into an unvalidated service config.
  *
- * @param {string} configFile                 The config file that we're parsing.
- * @param {Object} options
- * @param {string} options.cacheDirectoryPath Path to the work directory located in ~/.wp-env.
+ * A config can extend one or more base configs through its `extends` option.
+ * The base configs are parsed first, in the listed order, and the config
+ * itself is merged over them with the usual merge rules.
+ *
+ * @param {string}   configFile                 The config file that we're parsing.
+ * @param {Object}   options
+ * @param {string}   options.cacheDirectoryPath Path to the work directory located in ~/.wp-env.
+ * @param {string[]} extendedBy                 The config files that extend this one, outermost first.
  *
  * @return {Promise<WPRootConfig|null>} The parsed root config object.
  */
-async function parseConfigFile( configFile, options ) {
+async function parseConfigFile( configFile, options, extendedBy = [] ) {
 	const rawConfig = await readRawConfigFile( configFile );
 	if ( ! rawConfig ) {
+		if ( extendedBy.length ) {
+			throw new ValidationError(
+				`Invalid ${ extendedBy.at( -1 ) }: the config "${ configFile }" in "extends" does not exist.`
+			);
+		}
 		return null;
 	}
 
-	return await parseRootConfig( configFile, rawConfig, options );
+	const { extends: extendsOption, ...ownConfig } = rawConfig;
+	const baseConfigs = [];
+	for ( const basePath of getExtendsPaths( configFile, extendsOption ) ) {
+		const baseFile = path.resolve( path.dirname( configFile ), basePath );
+		const chain = [ ...extendedBy, configFile ];
+		if ( chain.includes( baseFile ) ) {
+			throw new ValidationError(
+				`Invalid ${ configFile }: "extends" loops back to a config that extends it: ${ [
+					...chain,
+					baseFile,
+				].join( ' -> ' ) }.`
+			);
+		}
+		baseConfigs.push( await parseConfigFile( baseFile, options, chain ) );
+	}
+
+	// A base config's local paths belong to its own directory, not to the
+	// directory of the config that extends it.
+	const parsedConfig = await parseRootConfig(
+		configFile,
+		extendedBy.length
+			? resolveLocalSources( ownConfig, path.dirname( configFile ) )
+			: ownConfig,
+		options
+	);
+
+	return baseConfigs.length
+		? mergeConfigs( ...baseConfigs, parsedConfig )
+		: parsedConfig;
+}
+
+/**
+ * Validates the `extends` option and returns the paths it lists.
+ *
+ * @param {string}                    configFile    The config file that declares the option.
+ * @param {string|string[]|undefined} extendsOption The `extends` option.
+ *
+ * @return {string[]} The base config paths, in the order to apply them.
+ */
+function getExtendsPaths( configFile, extendsOption ) {
+	if ( extendsOption === undefined ) {
+		return [];
+	}
+	const paths =
+		typeof extendsOption === 'string' ? [ extendsOption ] : extendsOption;
+	if (
+		! Array.isArray( paths ) ||
+		paths.some( ( item ) => typeof item !== 'string' || ! item )
+	) {
+		throw new ValidationError(
+			`Invalid ${ configFile }: "extends" must be a path to a config file or an array of paths.`
+		);
+	}
+	return paths;
+}
+
+/**
+ * Makes the relative local sources of a raw config absolute, so they resolve
+ * against the directory of the config that declares them.
+ *
+ * @param {Object} rawConfig The raw config.
+ * @param {string} directory The directory of the config file.
+ *
+ * @return {Object} The raw config with absolute local sources.
+ */
+function resolveLocalSources( rawConfig, directory ) {
+	const resolve = ( source ) =>
+		typeof source === 'string' && source.startsWith( '.' )
+			? path.resolve( directory, source )
+			: source;
+	const resolveEnvironment = ( config ) => {
+		if ( ! config || typeof config !== 'object' ) {
+			return config;
+		}
+		const resolved = { ...config };
+		if ( typeof resolved.core === 'string' ) {
+			resolved.core = resolve( resolved.core );
+		}
+		for ( const key of [ 'plugins', 'themes' ] ) {
+			if ( Array.isArray( resolved[ key ] ) ) {
+				resolved[ key ] = resolved[ key ].map( resolve );
+			}
+		}
+		if ( resolved.mappings && typeof resolved.mappings === 'object' ) {
+			resolved.mappings = Object.fromEntries(
+				Object.entries( resolved.mappings ).map(
+					( [ wpDir, localDir ] ) => [ wpDir, resolve( localDir ) ]
+				)
+			);
+		}
+		return resolved;
+	};
+
+	const resolved = resolveEnvironment( rawConfig );
+	if ( resolved.env && typeof resolved.env === 'object' ) {
+		resolved.env = Object.fromEntries(
+			Object.entries( resolved.env ).map( ( [ name, config ] ) => [
+				name,
+				resolveEnvironment( config ),
+			] )
+		);
+	}
+	return resolved;
 }
 
 /**

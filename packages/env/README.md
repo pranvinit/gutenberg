@@ -638,6 +638,7 @@ To enable editor autocomplete and validation, add a `$schema` key:
 | `"phpmyadminPort"`   | `integer`      | `null` (randomly assigned)             | The port number for phpMyAdmin (Docker only). Setting this also enables phpMyAdmin.                                              |
 | `"multisite"`        | `boolean`      | `false`                                | Whether to set up a multisite installation.                                                                                      |
 | `"lifecycleScripts"` | `Object`       | `"{}"`                                 | Mapping of commands that should be executed at certain points in the lifecycle.                                                   |
+| `"extends"`          | `string\|string[]` | `undefined`                       | A path, or an array of paths, to base config files to extend. See [Extending configs](#extending-configs). |
 
 _Note: the port number environment variable (`WP_ENV_PORT`) takes precedence over the .wp-env.json value._
 
@@ -685,6 +686,19 @@ Additionally, the key `env` is available to override any of the above options on
 Here, `cwd` will be mapped as a plugin, `one-theme` will be mapped as a theme, KEY_1 will be set to true, and KEY_2 will be set to false.
 
 For running a separate test environment, use `--config` with a separate config file instead of `env.tests` (see [Running parallel environments](#running-parallel-environments)).
+
+## Extending configs
+
+A config file can extend one or more base configs with `extends`, so configs for development, PHP tests and end-to-end tests can share their settings instead of repeating them:
+
+```json
+{
+	"extends": "./.wp-env.base.json",
+	"port": 8890
+}
+```
+
+`extends` takes a path or an array of paths. Paths are relative to the file that declares them, and a base config can extend other configs. Base configs apply in the listed order, later configs take precedence, and the config that declares `extends` applies last. The usual merge rules apply: `config`, `mappings` and `lifecycleScripts` are merged by key, while lists such as `plugins` and `themes` are replaced. Relative paths in a base config's `core`, `plugins`, `themes` and `mappings` resolve against the base config's directory. The config's override file and environment variables still apply on top.
 
 ## .wp-env.override.json
 

@@ -171,6 +171,16 @@
 					},
 					"default": {}
 				},
+				"extends": {
+					"description": "A path, or an array of paths, to base config files to extend. Paths are relative to this file. Base configs apply in order, and this file applies last.",
+					"oneOf": [
+						{ "type": "string", "minLength": 1 },
+						{
+							"type": "array",
+							"items": { "type": "string", "minLength": 1 }
+						}
+					]
+				},
 				"testsPort": {
 					"description": "The port number for the test site. You'll access the instance through the port: http://localhost:8889",
 					"type": "integer",
@@ -228,6 +238,7 @@
 						"enum": [
 							"$schema",
 							"env",
+							"extends",
 							"testsPort",
 							"testsEnvironment",
 							"autoPort",
