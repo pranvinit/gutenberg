@@ -20,6 +20,37 @@ import { list, grid } from '@wordpress/icons';
 // grid controls) doesn't follow the post items' grid.
 const INNER_BLOCKS_LAYOUT = { type: 'default' };
 
+// Template and template part entities are not post types a query can list.
+const TEMPLATE_POST_TYPES = [ 'wp_template', 'wp_template_part' ];
+
+/**
+ * Resolves the post type a "same post type as current post" query previews.
+ *
+ * Editing a post gives its type through block context. Editing a template
+ * gives the template's own type, so the type is read from a `single-{type}`
+ * slug instead, and otherwise the query's saved post type is kept.
+ *
+ * @param {string} contextPostType The `postType` block context.
+ * @param {string} templateSlug    The slug of the template being edited.
+ * @param {string} fallback        The query's saved post type.
+ *
+ * @return {string} The post type to preview.
+ */
+function getCurrentPostType( contextPostType, templateSlug, fallback ) {
+	if (
+		contextPostType &&
+		! TEMPLATE_POST_TYPES.includes( contextPostType )
+	) {
+		return contextPostType;
+	}
+	if ( templateSlug?.startsWith( 'single-' ) ) {
+		// `single-{type}-{slug}` templates aren't told apart from
+		// `single-{type}` here; that is left for a follow-up.
+		return templateSlug.replace( 'single-', '' );
+	}
+	return fallback;
+}
+
 function PostTemplateInnerBlocks( { classList } ) {
 	const innerBlocksProps = useInnerBlocksProps(
 		{ className: clsx( 'wp-block-post', classList ) },
@@ -90,6 +121,7 @@ export default function PostTemplateEdit( {
 			pages,
 			format,
 			excludeCurrent,
+			useCurrentPostType,
 			// We gather extra query args to pass to the REST API call.
 			// This way extenders of Query Loop can add their own query args,
 			// and have accurate previews in the editor.
@@ -100,6 +132,7 @@ export default function PostTemplateEdit( {
 		templateSlug,
 		previewPostType,
 		postId,
+		postType: contextPostType,
 	},
 	attributes: { layout },
 	__unstableLayoutClassNames,
@@ -235,6 +268,13 @@ export default function PostTemplateEdit( {
 					);
 				}
 			}
+			if ( useCurrentPostType && ! inherit ) {
+				currentPostType = getCurrentPostType(
+					contextPostType,
+					templateSlug,
+					currentPostType
+				);
+			}
 			// When we preview Query Loop blocks we should prefer the current
 			// block's postType, which is passed through block context.
 			const usedPostType = previewPostType || currentPostType;
@@ -264,6 +304,8 @@ export default function PostTemplateEdit( {
 			format,
 			restQueryArgs,
 			previewPostType,
+			useCurrentPostType,
+			contextPostType,
 		]
 	);
 	const blockContexts = useMemo(

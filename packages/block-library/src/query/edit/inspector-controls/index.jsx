@@ -53,6 +53,7 @@ export default function QueryInspectorControls( props ) {
 		parents,
 		format,
 		excludeCurrent,
+		useCurrentPostType,
 	} = query;
 	const allowedControls = useAllowedControls( attributes );
 	const showSticky = postType === 'post';
@@ -125,6 +126,10 @@ export default function QueryInspectorControls( props ) {
 	const postTypeControlHelp = __(
 		'Select the type of content to display: posts, pages, or custom post types.'
 	);
+	// A query in singular content, such as the `single` template that every
+	// post type without its own template falls back to, can follow the post
+	// type of the post being viewed.
+	const showUseCurrentPostTypeControl = showPostTypeControl && isSingular;
 	const showOrderControl =
 		! inherit && isControlAllowed( allowedControls, 'order' );
 	const showStickyControl =
@@ -209,6 +214,7 @@ export default function QueryInspectorControls( props ) {
 					resetAll={ () => {
 						setQuery( {
 							postType: 'post',
+							useCurrentPostType: null,
 							order: 'desc',
 							orderBy: 'date',
 							sticky: '',
@@ -269,46 +275,72 @@ export default function QueryInspectorControls( props ) {
 
 					{ showPostTypeControl && (
 						<ToolsPanelItem
-							hasValue={ () => postType !== 'post' }
+							hasValue={ () =>
+								postType !== 'post' || !! useCurrentPostType
+							}
 							label={ postTypeControlLabel }
-							onDeselect={ () => onPostTypeChange( 'post' ) }
+							onDeselect={ () => {
+								onPostTypeChange( 'post' );
+								setQuery( { useCurrentPostType: null } );
+							} }
 							isShownByDefault
 						>
-							{ postTypesSelectOptions.length > 2 ? (
-								<SelectControl
-									items={ postTypesSelectOptions }
-									value={
-										postTypesSelectOptions.find(
-											( item ) => item.value === postType
-										) ?? postTypesSelectOptions[ 0 ]
-									}
-									label={ postTypeControlLabel }
-									onValueChange={ ( item ) => {
-										if ( item && item.value !== postType ) {
-											onPostTypeChange( item.value );
+							<VStack spacing={ 4 }>
+								{ postTypesSelectOptions.length > 2 ? (
+									<SelectControl
+										items={ postTypesSelectOptions }
+										value={
+											postTypesSelectOptions.find(
+												( item ) =>
+													item.value === postType
+											) ?? postTypesSelectOptions[ 0 ]
 										}
-									} }
-									description={ postTypeControlHelp }
-								/>
-							) : (
-								<ToggleGroupControl
-									isBlock
-									value={ postType }
-									label={ postTypeControlLabel }
-									onChange={ onPostTypeChange }
-									help={ postTypeControlHelp }
-								>
-									{ postTypesSelectOptions.map(
-										( option ) => (
-											<ToggleGroupControlOption
-												key={ option.value }
-												value={ option.value }
-												label={ option.label }
-											/>
-										)
-									) }
-								</ToggleGroupControl>
-							) }
+										label={ postTypeControlLabel }
+										onValueChange={ ( item ) => {
+											if (
+												item &&
+												item.value !== postType
+											) {
+												onPostTypeChange( item.value );
+											}
+										} }
+										description={ postTypeControlHelp }
+									/>
+								) : (
+									<ToggleGroupControl
+										isBlock
+										value={ postType }
+										label={ postTypeControlLabel }
+										onChange={ onPostTypeChange }
+										help={ postTypeControlHelp }
+									>
+										{ postTypesSelectOptions.map(
+											( option ) => (
+												<ToggleGroupControlOption
+													key={ option.value }
+													value={ option.value }
+													label={ option.label }
+												/>
+											)
+										) }
+									</ToggleGroupControl>
+								) }
+								{ showUseCurrentPostTypeControl && (
+									<ToggleControl
+										label={ __( 'Use current post type' ) }
+										help={ __(
+											'Show items of the same type as the post being viewed. The type selected above is used when there is no current post.'
+										) }
+										checked={ !! useCurrentPostType }
+										onChange={ ( value ) =>
+											setQuery( {
+												useCurrentPostType:
+													value || null,
+											} )
+										}
+									/>
+								) }
+							</VStack>
 						</ToolsPanelItem>
 					) }
 

@@ -28,7 +28,8 @@
 				"taxQuery": null,
 				"parents": [],
 				"format": [],
-				"excludeCurrent": null
+				"excludeCurrent": null,
+				"useCurrentPostType": null
 			}
 		},
 		"tagName": {

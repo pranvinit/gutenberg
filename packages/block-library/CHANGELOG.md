@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   Query Loop: Add a "Use current post type" setting so a custom query in singular content, such as the `single` template, lists items of the same type as the post being viewed ([#87187](https://github.com/WordPress/gutenberg/issues/87187)).
+
 ### Bug Fixes
 
 -   Playlist Track: Use the same media control as the Image block for the Track image in the block settings sidebar ([#86258](https://github.com/WordPress/gutenberg/pull/86258)).
