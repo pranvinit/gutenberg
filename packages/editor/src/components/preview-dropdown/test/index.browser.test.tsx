@@ -16,6 +16,7 @@ vi.mock( import( '@wordpress/compose' ), async ( importOriginal ) => ( {
 vi.mock( import( '@wordpress/data' ), { spy: true } );
 
 beforeEach( () => {
+	setResponsiveEditing.mockClear();
 	vi.mocked( useViewportMatch ).mockReturnValue( false );
 	vi.mocked( useSelect ).mockReturnValue( {
 		deviceType: 'Desktop',
@@ -58,6 +59,34 @@ it( 'keeps responsive styles discoverable but prevents activation on Desktop', a
 	await userEvent.keyboard( '{Enter} ' );
 	expect( setResponsiveEditing ).not.toHaveBeenCalled();
 	await expect.element( option ).toHaveAttribute( 'aria-checked', 'false' );
+} );
+
+it( 'lets responsive styles be turned off on Desktop', async () => {
+	vi.mocked( useSelect ).mockReturnValue( {
+		deviceType: 'Desktop',
+		hasMobileViewport: true,
+		hasTabletViewport: true,
+		isTemplate: false,
+		isViewable: false,
+		isResponsiveEditing: true,
+		isResponsiveEditingEnabled: true,
+	} );
+	await render( <Preview disabled={ false } /> );
+	await userEvent.click(
+		page.getByRole( 'button', { name: 'View', exact: true } )
+	);
+	const option = page.getByRole( 'menuitemcheckbox', {
+		name: 'Responsive styles',
+	} );
+	await expect.element( option ).not.toHaveAttribute( 'aria-disabled' );
+	await expect.element( option ).toHaveAttribute( 'aria-checked', 'true' );
+	await expect
+		.element( option )
+		.toHaveAccessibleDescription(
+			'Changes made in Tablet or Mobile apply only to that viewport.'
+		);
+	await userEvent.click( option );
+	expect( setResponsiveEditing ).toHaveBeenCalledWith( false );
 } );
 
 function Preview( { disabled }: { disabled: boolean } ) {

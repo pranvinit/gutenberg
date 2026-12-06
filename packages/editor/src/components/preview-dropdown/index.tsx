@@ -33,6 +33,25 @@ interface PreviewDropdownProps {
 	disabled?: boolean;
 }
 
+/**
+ * Describes what the Responsive styles option does in the current viewport.
+ *
+ * @param deviceType          The previewed device type.
+ * @param isResponsiveEditing Whether responsive styles are on.
+ * @return The description.
+ */
+function getResponsiveStylesDescription(
+	deviceType: DeviceType,
+	isResponsiveEditing: boolean
+) {
+	if ( deviceType !== 'Desktop' ) {
+		return __( 'Style changes apply only to the selected viewport.' );
+	}
+	return isResponsiveEditing
+		? __( 'Changes made in Tablet or Mobile apply only to that viewport.' )
+		: __( 'Select Tablet or Mobile to style a specific viewport.' );
+}
+
 function PreviewMenu( {
 	forceIsAutosaveable,
 	disabled,
@@ -216,7 +235,12 @@ function PreviewMenu( {
 						<Menu.Separator />
 						<Menu.Group>
 							<Menu.CheckboxItem
-								disabled={ deviceType === 'Desktop' }
+								// Responsive styles are turned on from Tablet or
+								// Mobile, but can be turned off from any viewport.
+								disabled={
+									deviceType === 'Desktop' &&
+									! isResponsiveEditing
+								}
 								checked={ isResponsiveEditing }
 								onCheckedChange={
 									handleResponsiveEditingChange
@@ -226,13 +250,10 @@ function PreviewMenu( {
 									{ __( 'Responsive styles' ) }
 								</Menu.ItemLabel>
 								<Menu.ItemDescription>
-									{ deviceType === 'Desktop'
-										? __(
-												'Select Tablet or Mobile to style a specific viewport.'
-											)
-										: __(
-												'Style changes apply only to the selected viewport.'
-											) }
+									{ getResponsiveStylesDescription(
+										deviceType,
+										isResponsiveEditing
+									) }
 								</Menu.ItemDescription>
 							</Menu.CheckboxItem>
 						</Menu.Group>
