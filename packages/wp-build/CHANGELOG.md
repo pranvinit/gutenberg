@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Internal
+
+-   Move the WordPress externals Rolldown plugin to the new `@wordpress/dependency-extraction-rolldown-plugin` package, which `@wordpress/build` now depends on ([#87661](https://github.com/WordPress/gutenberg/issues/87661)).
+
 ## 0.29.0 (2026-12-02)
 
 ### New Features

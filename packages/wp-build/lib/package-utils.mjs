@@ -1,12 +1,10 @@
-import { readFileSync, existsSync } from 'fs';
-import { createRequire } from 'module';
-import path from 'path';
+import { readFileSync } from 'fs';
+
+export { getPackageInfo } from '@wordpress/dependency-extraction-rolldown-plugin/package-info';
 
 /**
- * Shared cache for package.json files to avoid redundant reads.
- * Cache is keyed by the full package name from package.json's name field.
+ * Shared cache for package.json files to avoid redundant reads, keyed by path.
  */
-const packageJsonCache = new Map();
 const packagePathCache = new Map();
 
 /**
@@ -36,78 +34,6 @@ const packagePathCache = new Map();
 /**
  * @typedef {PackageJson & { route: { path: string; page?: string } }} RoutePackageJson
  */
-
-/**
- * Find the nearest package root directory by walking up from the given directory.
- * Looks for a directory containing package.json.
- *
- * @param {string} startDir The directory to start searching from.
- * @return {string} The package root directory, or the start directory if no package.json found.
- */
-function findPackageRoot( startDir ) {
-	let current = startDir;
-	const root = path.parse( current ).root;
-
-	while ( current !== root ) {
-		const packageJsonPath = path.join( current, 'package.json' );
-		if ( existsSync( packageJsonPath ) ) {
-			return current;
-		}
-		current = path.dirname( current );
-	}
-
-	// Fallback to the start directory if no package.json found
-	return startDir;
-}
-
-/**
- * Get package.json info using Node's module resolution.
- * Resolves packages from the appropriate context to support both workspace packages
- * and external dependencies in pnpm/yarn/npm workspaces.
- *
- * @param {string}      fullPackageName The full package name (e.g., '@wordpress/blocks').
- * @param {string|null} resolveDir      Optional directory context for resolution (the importer's directory).
- * @return {PackageJson|null} Package.json object or null if not found.
- */
-export function getPackageInfo( fullPackageName, resolveDir = null ) {
-	// Determine the package root for cache keying
-	const packageRoot = resolveDir
-		? findPackageRoot( resolveDir )
-		: process.cwd();
-	const cacheKey = `${ fullPackageName }@${ packageRoot }`;
-
-	if ( packageJsonCache.has( cacheKey ) ) {
-		return packageJsonCache.get( cacheKey );
-	}
-
-	// Resolve from the package root context to get correct versions
-	const contextPath = path.join( packageRoot, 'package.json' );
-	const require = createRequire( contextPath );
-
-	let resolved;
-	try {
-		resolved = require.resolve( `${ fullPackageName }/package.json` );
-	} catch ( error ) {
-		// Treat a genuine resolution miss (package not installed, or it doesn't
-		// expose its package.json) as `null` so callers can fall through to
-		// the bundler's own resolution. Rethrow anything unexpected so real errors
-		// (invalid specifiers, resolver bugs) aren't silently swallowed.
-		const code = /** @type {NodeJS.ErrnoException} */ ( error ).code;
-		if (
-			code === 'MODULE_NOT_FOUND' ||
-			code === 'ERR_PACKAGE_PATH_NOT_EXPORTED'
-		) {
-			packageJsonCache.set( cacheKey, null );
-			return null;
-		}
-		throw error;
-	}
-
-	const result = getPackageInfoFromFile( resolved );
-	packageJsonCache.set( cacheKey, result );
-
-	return result;
-}
 
 /**
  * Get package.json info from an explicit file path.

@@ -28,7 +28,7 @@ import { copyPackageFile, getCopyFiles } from './copy-files.mjs';
 import { inferStyleDependencies } from './style-dependencies.mjs';
 import { getBrowserslistQueries } from './browserslist.mjs';
 import { getSourceFileGlob, isTestSourceFile } from './source-files.mjs';
-import { createWordpressExternalsPlugin } from './wordpress-externals-plugin.mjs';
+import { createWordpressExternalsPlugin } from '@wordpress/dependency-extraction-rolldown-plugin';
 import { translatorCommentsPlugin } from './translator-comments-plugin.mjs';
 import {
 	getAllRoutes,

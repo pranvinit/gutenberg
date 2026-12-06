@@ -1,0 +1,51 @@
+{
+	"name": "@wordpress/dependency-extraction-rolldown-plugin",
+	"version": "1.0.0-prerelease",
+	"description": "Extract WordPress script dependencies from Rolldown bundles.",
+	"author": "The WordPress Contributors",
+	"license": "GPL-2.0-or-later",
+	"keywords": [
+		"wordpress",
+		"gutenberg",
+		"rolldown",
+		"vite",
+		"dependency"
+	],
+	"homepage": "https://github.com/WordPress/gutenberg/tree/HEAD/packages/dependency-extraction-rolldown-plugin/README.md",
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/WordPress/gutenberg.git",
+		"directory": "packages/dependency-extraction-rolldown-plugin"
+	},
+	"bugs": {
+		"url": "https://github.com/WordPress/gutenberg/issues"
+	},
+	"engines": {
+		"node": ">=22.13.0"
+	},
+	"files": [
+		"lib",
+		"*.md",
+		"!**/test/**"
+	],
+	"type": "module",
+	"module": "./lib/index.mjs",
+	"exports": {
+		".": {
+			"import": "./lib/index.mjs"
+		},
+		"./package-info": {
+			"import": "./lib/package-info.mjs"
+		},
+		"./package.json": "./package.json"
+	},
+	"dependencies": {
+		"change-case": "^4.1.2"
+	},
+	"peerDependencies": {
+		"rolldown": "^1.0.0"
+	},
+	"publishConfig": {
+		"access": "public"
+	}
+}

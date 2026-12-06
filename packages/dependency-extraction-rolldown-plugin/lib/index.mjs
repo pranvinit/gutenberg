@@ -2,7 +2,7 @@ import { writeFile, mkdir, readFile } from 'fs/promises';
 import path from 'path';
 import { createHash } from 'crypto';
 import { camelCase } from 'change-case';
-import { getPackageInfo } from './package-utils.mjs';
+import { getPackageInfo } from './package-info.mjs';
 
 /**
  * Prefix of the ids of the modules that expose a script's global to an ES
@@ -85,7 +85,7 @@ export function createWordpressExternalsPlugin(
 		 * A package is considered a script module if it has wpScriptModuleExports
 		 * and the specific import path (root or subpath) is declared in wpScriptModuleExports.
 		 *
-		 * @param {import('./package-utils.mjs').PackageJson} packageJson Package.json object.
+		 * @param {import('./package-info.mjs').PackageJson}  packageJson Package.json object.
 		 * @param {string|null}                               subpath     Subpath after package name, or null for root import.
 		 * @return {boolean} True if the import is a script module.
 		 */
@@ -420,4 +420,38 @@ export function createWordpressExternalsPlugin(
 			},
 		};
 	};
+}
+
+/**
+ * Creates the dependency extraction plugin for Rolldown, which treats
+ * WordPress packages and vendor libraries as externals and writes the
+ * `.asset.php` file that lists the script's dependencies and version.
+ *
+ * @param {Object}        [options]                    Plugin options.
+ * @param {string}        [options.packageNamespace]   Package namespace to externalize, e.g. `wordpress` for `@wordpress/*`. Default `wordpress`.
+ * @param {string|false}  [options.scriptGlobal]       Global the namespace's scripts are read from, e.g. `wp`, or false to disable globals. Default `wp`.
+ * @param {string}        [options.handlePrefix]       Script handle prefix for the namespace. Defaults to `wp` for `wordpress`, otherwise the namespace.
+ * @param {Object}        [options.externalNamespaces] Other namespaces to externalize, e.g. `{ woo: { global: 'woo', handlePrefix: 'woocommerce' } }`.
+ * @param {string}        [options.assetName]          Base name of the output file the asset file describes. Default `index.min`.
+ * @param {'iife'|'esm'}  [options.format]             Output format: `iife` for a script, `esm` for a script module. Default `iife`.
+ * @param {Array<string>} [options.extraDependencies]  Handles to add to the asset file's dependencies.
+ * @param {boolean}       [options.generateAssetFile]  Whether to write the `.asset.php` file. Default true.
+ * @return {import('rolldown').Plugin} Rolldown plugin object.
+ */
+export default function dependencyExtractionRolldownPlugin( {
+	packageNamespace = 'wordpress',
+	scriptGlobal = 'wp',
+	handlePrefix = packageNamespace === 'wordpress' ? 'wp' : packageNamespace,
+	externalNamespaces = {},
+	assetName = 'index.min',
+	format = 'iife',
+	extraDependencies = [],
+	generateAssetFile = true,
+} = {} ) {
+	return createWordpressExternalsPlugin(
+		packageNamespace,
+		scriptGlobal,
+		externalNamespaces,
+		handlePrefix
+	)( assetName, format, extraDependencies, generateAssetFile );
 }
