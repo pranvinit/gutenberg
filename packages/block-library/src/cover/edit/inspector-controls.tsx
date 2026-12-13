@@ -42,6 +42,7 @@ export default function CoverInspectorControls( {
 	setAttributes,
 	clientId,
 	setOverlayColor,
+	setGradient,
 	coverRef,
 	currentSettings,
 	onSelectMedia,
@@ -75,7 +76,7 @@ export default function CoverInspectorControls( {
 
 	const sizeSlug = attributes.sizeSlug || DEFAULT_MEDIA_SIZE_SLUG;
 
-	const { gradientValue, setGradient } = __experimentalUseGradient();
+	const { gradientValue } = __experimentalUseGradient();
 	const { imageSizes, hasSelectedStyleState } = useSelect(
 		( select ) => {
 			const { getSettings, hasSelectedBlockStyleState } =

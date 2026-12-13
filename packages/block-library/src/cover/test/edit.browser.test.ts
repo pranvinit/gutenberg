@@ -956,5 +956,73 @@ describe( 'Cover block', () => {
 			await userEvent.click( popupColorPicker );
 			expect( coverBlock ).not.toHaveClass( 'is-light' );
 		} );
+
+		test( 'should update is-light class when the overlay gradient changes', async () => {
+			const settings = {
+				...defaultSettings,
+				__experimentalFeatures: {
+					...defaultSettings.__experimentalFeatures,
+					color: {
+						...defaultSettings.__experimentalFeatures.color,
+						gradients: {
+							default: [
+								{
+									name: 'Light gradient',
+									slug: 'light-gradient',
+									gradient:
+										'linear-gradient(135deg,#fff5cb 0%,#ffffff 100%)',
+								},
+								{
+									name: 'Dark gradient',
+									slug: 'dark-gradient',
+									gradient:
+										'linear-gradient(135deg,#020381 0%,#000000 100%)',
+								},
+							],
+						},
+					},
+				},
+			};
+			await setup( { overlayColor: 'black' }, settings, [
+				createBlock( 'core/paragraph' ),
+			] );
+			const coverBlock = screen.getByLabelText( 'Block: Cover' );
+			expect( coverBlock ).not.toHaveClass( 'is-light' );
+
+			await selectBlock( 'Block: Cover' );
+			await openStylesTabIfAvailable();
+			await userEvent.click( screen.getByText( 'Overlay' ) );
+			await userEvent.click(
+				screen.getByRole( 'tab', { name: 'Gradient' } )
+			);
+			await userEvent.click(
+				screen.getByRole( 'option', {
+					name: 'Gradient: Light gradient',
+				} )
+			);
+			await waitFor( () =>
+				expect( coverBlock ).toHaveClass( 'is-light' )
+			);
+
+			await userEvent.click(
+				screen.getByRole( 'option', {
+					name: 'Gradient: Dark gradient',
+				} )
+			);
+			await waitFor( () =>
+				expect( coverBlock ).not.toHaveClass( 'is-light' )
+			);
+
+			// Picking a color replaces the gradient.
+			await userEvent.click(
+				screen.getByRole( 'tab', { name: 'Color' } )
+			);
+			await userEvent.click(
+				screen.getByRole( 'option', { name: 'White' } )
+			);
+			await waitFor( () =>
+				expect( coverBlock ).toHaveClass( 'is-light' )
+			);
+		} );
 	} );
 } );

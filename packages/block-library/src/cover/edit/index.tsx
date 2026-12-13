@@ -205,9 +205,16 @@ function CoverEdit( {
 		useDispatch( blockEditorStore );
 	const registry = useRegistry();
 
+	const { gradientClass, gradientValue, setGradient } =
+		__experimentalUseGradient();
+
 	// Reads the latest values after async operations (e.g. getMediaColor),
 	// avoiding stale values that could overwrite concurrent remote changes.
-	const getLatestProps = useEvent( () => ( { attributes, overlayColor } ) );
+	const getLatestProps = useEvent( () => ( {
+		attributes,
+		overlayColor,
+		gradientValue,
+	} ) );
 
 	const { media } = useSelect(
 		( select ) => {
@@ -244,8 +251,11 @@ function CoverEdit( {
 			const averageBackgroundColor = await getMediaColor( mediaUrl );
 
 			// Read latest values after await to avoid stale closures.
-			const { attributes: currentAttrs, overlayColor: currentOverlay } =
-				getLatestProps();
+			const {
+				attributes: currentAttrs,
+				overlayColor: currentOverlay,
+				gradientValue: currentGradient,
+			} = getLatestProps();
 
 			let newOverlayColor = currentOverlay.color;
 			if ( ! currentAttrs.isUserOverlayColor ) {
@@ -257,7 +267,8 @@ function CoverEdit( {
 			const newIsDark = compositeIsDark(
 				currentAttrs.dimRatio,
 				newOverlayColor,
-				averageBackgroundColor
+				averageBackgroundColor,
+				currentGradient
 			);
 			__unstableMarkNextChangeAsNotPersistent();
 			setAttributes( {
@@ -289,7 +300,6 @@ function CoverEdit( {
 		: originalBackgroundType;
 
 	const { createErrorNotice } = useDispatch( noticesStore );
-	const { gradientClass, gradientValue } = __experimentalUseGradient();
 
 	// Create the initial inner paragraph when the block gains a background
 	// and has no content yet.
@@ -341,8 +351,11 @@ function CoverEdit( {
 		}
 
 		// Read latest values to avoid stale closures.
-		const { attributes: currentAttrs, overlayColor: currentOverlay } =
-			getLatestProps();
+		const {
+			attributes: currentAttrs,
+			overlayColor: currentOverlay,
+			gradientValue: currentGradient,
+		} = getLatestProps();
 
 		let newOverlayColor = currentOverlay.color;
 		if ( ! currentAttrs.isUserOverlayColor ) {
@@ -363,7 +376,8 @@ function CoverEdit( {
 		const newIsDark = compositeIsDark(
 			newDimRatio,
 			newOverlayColor,
-			averageBackgroundColor
+			averageBackgroundColor,
+			currentGradient
 		);
 
 		if ( backgroundType === IMAGE_BACKGROUND_TYPE && mediaAttributes?.id ) {
@@ -467,7 +481,8 @@ function CoverEdit( {
 		const newIsDark = compositeIsDark(
 			dimRatio,
 			newOverlayColor,
-			DEFAULT_BACKGROUND_COLOR
+			DEFAULT_BACKGROUND_COLOR,
+			gradientValue
 		);
 
 		setAttributes( {
@@ -485,13 +500,17 @@ function CoverEdit( {
 	const onSetOverlayColor = async ( newOverlayColor?: string ) => {
 		const averageBackgroundColor = await getMediaColor( url );
 
-		// Read latest dimRatio after await to avoid stale closure.
-		const { attributes: currentAttrs } = getLatestProps();
+		// Read latest values after await to avoid stale closures.
+		const { attributes: currentAttrs, gradientValue: currentGradient } =
+			getLatestProps();
 
 		const newIsDark = compositeIsDark(
 			currentAttrs.dimRatio,
 			newOverlayColor,
-			averageBackgroundColor
+			averageBackgroundColor,
+			// Picking a color removes the gradient, while picking a gradient
+			// clears the color.
+			newOverlayColor ? undefined : currentGradient
 		);
 
 		setOverlayColor( newOverlayColor );
@@ -512,16 +531,50 @@ function CoverEdit( {
 		} );
 	};
 
+	const onSetGradient = async ( newGradient?: string ) => {
+		setGradient( newGradient );
+
+		const averageBackgroundColor = await getMediaColor( url );
+
+		// Picking a color also removes the gradient. `onSetOverlayColor` has
+		// then already updated `isDark` for that color.
+		const { overlayColor: colorSlug, customOverlayColor } =
+			registry
+				.select( blockEditorStore )
+				.getBlockAttributes( clientId ) ?? {};
+		if ( ! newGradient && ( colorSlug || customOverlayColor ) ) {
+			return;
+		}
+
+		// Read latest values after await to avoid stale closures.
+		const { attributes: currentAttrs } = getLatestProps();
+
+		const newIsDark = compositeIsDark(
+			currentAttrs.dimRatio,
+			undefined,
+			averageBackgroundColor,
+			newGradient
+		);
+
+		if ( newIsDark !== currentAttrs.isDark ) {
+			// Fold this change into the same undo level as the setGradient above.
+			__unstableMarkNextChangeAsNotPersistent();
+			setAttributes( { isDark: newIsDark } );
+		}
+	};
+
 	const onUpdateDimRatio = async ( newDimRatio?: number ) => {
 		const averageBackgroundColor = await getMediaColor( url );
 
 		// Read latest overlayColor after await to avoid stale closure.
-		const { overlayColor: currentOverlay } = getLatestProps();
+		const { overlayColor: currentOverlay, gradientValue: currentGradient } =
+			getLatestProps();
 
 		const newIsDark = compositeIsDark(
 			newDimRatio,
 			currentOverlay.color,
-			averageBackgroundColor
+			averageBackgroundColor,
+			currentGradient
 		);
 
 		setAttributes( {
@@ -744,6 +797,7 @@ function CoverEdit( {
 					const {
 						attributes: currentAttrs,
 						overlayColor: currentOverlay,
+						gradientValue: currentGradient,
 					} = getLatestProps();
 
 					let newOverlayColor = currentOverlay.color;
@@ -757,7 +811,8 @@ function CoverEdit( {
 					nextAttributes.isDark = compositeIsDark(
 						currentAttrs.dimRatio,
 						newOverlayColor,
-						averageBackgroundColor
+						averageBackgroundColor,
+						currentGradient
 					);
 					nextAttributes.isUserOverlayColor =
 						currentAttrs.isUserOverlayColor || false;
@@ -809,8 +864,11 @@ function CoverEdit( {
 		}
 
 		// Read latest values after await to avoid stale closures.
-		const { attributes: currentAttrs, overlayColor: currentOverlay } =
-			getLatestProps();
+		const {
+			attributes: currentAttrs,
+			overlayColor: currentOverlay,
+			gradientValue: currentGradient,
+		} = getLatestProps();
 
 		const newOverlayColor = ! currentAttrs.isUserOverlayColor
 			? averageBackgroundColor
@@ -831,7 +889,8 @@ function CoverEdit( {
 		const newIsDark = compositeIsDark(
 			newDimRatio,
 			newOverlayColor,
-			averageBackgroundColor
+			averageBackgroundColor,
+			currentGradient
 		);
 
 		registry.batch( () => {
@@ -879,6 +938,7 @@ function CoverEdit( {
 			setAttributes={ setAttributes }
 			clientId={ clientId }
 			setOverlayColor={ onSetOverlayColor }
+			setGradient={ onSetGradient }
 			coverRef={ ref }
 			currentSettings={ currentSettings }
 			onSelectMedia={ onSelectMedia }

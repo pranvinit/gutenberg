@@ -128,6 +128,7 @@ export interface CoverInspectorControlsProps {
 	setAttributes: BlockEditProps< CoverAttributes >[ 'setAttributes' ];
 	clientId: string;
 	setOverlayColor: ( color?: string ) => void;
+	setGradient: ( gradient?: string ) => void;
 	coverRef: RefObject< HTMLElement | null >;
 	currentSettings: CurrentCoverSettings;
 	onSelectMedia: ( media: CoverMedia ) => void;
