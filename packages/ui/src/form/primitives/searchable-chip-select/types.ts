@@ -4,6 +4,7 @@ import type {
 	ComboboxCollectionProps,
 	ComboboxEmptyProps,
 	ComboboxInputProps,
+	ComboboxPopupProps,
 	ComboboxRootProps,
 	ComboboxStatusProps,
 } from '../combobox/types';
@@ -93,6 +94,12 @@ export type SearchableChipSelectProps = Omit<
 		 * @default 'anchor'
 		 */
 		popupWidth?: ItemPopupWidth;
+		/**
+		 * Optional positioner element, typically `<Combobox.Positioner />` with
+		 * custom positioning props. Do not pass `children` on the positioner
+		 * element; they would be ignored.
+		 */
+		positioner?: ComboboxPopupProps[ 'positioner' ];
 		/**
 		 * The array of option items.
 		 *
