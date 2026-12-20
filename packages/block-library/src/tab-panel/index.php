@@ -48,6 +48,12 @@ function block_core_tab_panel_render( array $attributes, string $content, \WP_Bl
 	 * every panel instead of none of it. `core/accordion` works the same way.
 	 */
 	$tag_processor->set_attribute( 'data-wp-bind--hidden', 'state.isHidden' );
+
+	/*
+	 * Until that script runs, inactive panels carry a class that the stylesheet
+	 * uses to keep them from flashing on screen, for a limited time only.
+	 */
+	$tag_processor->set_attribute( 'data-wp-class--is-awaiting-script', 'state.isAwaitingScript' );
 	$tag_processor->set_attribute( 'data-wp-bind--tabindex', 'state.tabIndexAttribute' );
 	$tag_processor->set_attribute( 'data-wp-on--beforematch', 'actions.handleBeforeMatch' );
 

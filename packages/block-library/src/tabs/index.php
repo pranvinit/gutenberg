@@ -144,7 +144,19 @@ function block_core_tabs_render_block_callback( array $attributes, string $conte
 	wp_interactivity_state(
 		'core/tabs',
 		array(
-			$tabs_id => $tabs_list,
+			$tabs_id           => $tabs_list,
+			/*
+			 * Whether a tab panel is inactive and the view script has yet to hide
+			 * it. Always false on the client, so hydrating removes the class.
+			 */
+			'isAwaitingScript' => static function (): bool {
+				$context       = wp_interactivity_get_context();
+				$state         = wp_interactivity_state();
+				$element       = wp_interactivity_get_element();
+				$active_tab_id = $state[ $context['tabsId'] ][ $context['activeTabIndex'] ] ?? null;
+
+				return null !== $active_tab_id && ( $element['attributes']['id'] ?? null ) !== $active_tab_id;
+			},
 		)
 	);
 

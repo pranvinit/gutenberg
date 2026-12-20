@@ -61,6 +61,13 @@ const { actions, state }: TabsStore = store< TabsStore >(
 				return state.isActiveTab ? null : 'until-found';
 			},
 			/**
+			 * Whether an inactive panel is still waiting for this script to
+			 * hide it. The server sets it, and it is over once this runs.
+			 */
+			get isAwaitingScript(): boolean {
+				return false;
+			},
+			/**
 			 * The value of the tabindex attribute for tab buttons and tab
 			 * panels. Only the active tab should be in the tab sequence.
 			 *

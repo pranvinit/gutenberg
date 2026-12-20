@@ -749,6 +749,117 @@ test.describe( 'Tabs', () => {
 			await admin.createNewPost();
 		} );
 
+		test.describe( 'before the view script runs', () => {
+			const VIEW_SCRIPT = /block-library\/tabs\/view/;
+
+			test( 'hides inactive panels while the script loads', async ( {
+				editor,
+				page,
+			} ) => {
+				await editor.insertBlock(
+					createTabs( [ 'Tab 1', 'Tab 2' ], [ 'Panel 1', 'Panel 2' ] )
+				);
+				const postId = await editor.publishPost();
+
+				let loadScript;
+				const scriptHeld = new Promise( ( resolve ) => {
+					loadScript = resolve;
+				} );
+				await page.route( VIEW_SCRIPT, async ( route ) => {
+					await scriptHeld;
+					await route.continue();
+				} );
+				await page.goto( `/?p=${ postId }`, { waitUntil: 'commit' } );
+
+				const panels = page.locator( '.wp-block-tab-panel' );
+				await expect( panels.first() ).toBeVisible();
+				await expect( panels.last() ).toHaveClass(
+					/is-awaiting-script/
+				);
+				await expect( panels.last() ).toBeHidden();
+
+				loadScript();
+				await expect( panels.last() ).toHaveAttribute(
+					'hidden',
+					'until-found'
+				);
+				await expect( panels.last() ).not.toHaveClass(
+					/is-awaiting-script/
+				);
+
+				await page.getByRole( 'tab', { name: 'Tab 2' } ).click();
+				await expect( page.getByText( 'Panel 2' ) ).toBeVisible();
+				await expect( page.getByText( 'Panel 1' ) ).toBeHidden();
+			} );
+
+			test( 'shows every panel when the script fails to load', async ( {
+				editor,
+				page,
+			} ) => {
+				await editor.insertBlock(
+					createTabs( [ 'Tab 1', 'Tab 2' ], [ 'Panel 1', 'Panel 2' ] )
+				);
+				const postId = await editor.publishPost();
+
+				await page.route( VIEW_SCRIPT, ( route ) => route.abort() );
+				await page.goto( `/?p=${ postId }` );
+
+				await expect( page.getByText( 'Panel 1' ) ).toBeVisible();
+				await expect( page.getByText( 'Panel 2' ) ).toBeVisible( {
+					timeout: 10_000,
+				} );
+			} );
+
+			test( 'shows an inactive panel that the URL links to', async ( {
+				editor,
+				page,
+			} ) => {
+				const tabs = createTabs(
+					[ 'Tab 1', 'Tab 2' ],
+					[ 'Panel 1', 'Panel 2' ]
+				);
+				tabs.innerBlocks[ 1 ].innerBlocks[ 1 ].attributes.anchor =
+					'linked-panel';
+				await editor.insertBlock( tabs );
+				const postId = await editor.publishPost();
+
+				await page.route( VIEW_SCRIPT, ( route ) => route.abort() );
+				await page.goto( `/?p=${ postId }#linked-panel` );
+
+				// Visible at once, not only after the fallback delay.
+				await expect( page.getByText( 'Panel 2' ) ).toBeVisible( {
+					timeout: 2_000,
+				} );
+			} );
+
+			test( 'shows every panel when JavaScript is turned off', async ( {
+				browser,
+				editor,
+			} ) => {
+				await editor.insertBlock(
+					createTabs( [ 'Tab 1', 'Tab 2' ], [ 'Panel 1', 'Panel 2' ] )
+				);
+				const postId = await editor.publishPost();
+
+				const context = await browser.newContext( {
+					javaScriptEnabled: false,
+					baseURL: process.env.WP_BASE_URL,
+				} );
+				const visitorPage = await context.newPage();
+				await visitorPage.goto( `/?p=${ postId }` );
+
+				await expect(
+					visitorPage.getByText( 'Panel 1' )
+				).toBeVisible();
+				await expect( visitorPage.getByText( 'Panel 2' ) ).toBeVisible(
+					{
+						timeout: 2_000,
+					}
+				);
+				await context.close();
+			} );
+		} );
+
 		test( 'keeps the content of inactive panels available to find-in-page', async ( {
 			editor,
 			page,

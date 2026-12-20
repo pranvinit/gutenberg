@@ -13,3 +13,20 @@
 		padding: 0 !important;
 	}
 }
+
+// Keep inactive panels from flashing on screen before the view script hides
+// them. An animation does it rather than a plain `display: none`, so that it
+// wears off and the content shows if the script never runs. A panel that the URL
+// links to is left visible, so the browser can scroll to it.
+@media (scripting: enabled) {
+	.wp-block-tab-panel.is-awaiting-script:not(:target, :has(:target)) {
+		animation: wp-block-tab-panel-awaiting-script 5s;
+	}
+}
+
+@keyframes wp-block-tab-panel-awaiting-script {
+	from,
+	to {
+		display: none;
+	}
+}

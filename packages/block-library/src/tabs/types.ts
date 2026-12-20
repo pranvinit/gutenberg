@@ -23,6 +23,7 @@ export interface TabsStoreState {
 	tabIndex: number | null;
 	isActiveTab: boolean;
 	isHidden: string | null;
+	isAwaitingScript: boolean;
 	tabIndexAttribute: number;
 	[ key: string ]: string | string[] | number | boolean | null;
 }

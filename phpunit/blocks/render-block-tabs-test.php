@@ -287,6 +287,69 @@ class Tests_Blocks_Render_Tabs extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Inactive panels carry a class until the view script runs, so that the
+	 * stylesheet can keep them from flashing on screen.
+	 *
+	 * @covers ::block_core_tab_panel_render
+	 * @covers ::block_core_tabs_render_block_callback
+	 *
+	 * @dataProvider data_awaiting_script
+	 *
+	 * @param int    $saved_index Default tab index saved in the block.
+	 * @param bool[] $expected    Whether each panel should have the class.
+	 */
+	public function test_should_mark_inactive_tab_panels_until_the_script_runs( int $saved_index, array $expected ): void {
+		$tabs_block = <<<'BLOCK_CONTENT'
+			<!-- wp:tabs {"activeTabIndex":%d} -->
+			<div class="wp-block-tabs"><!-- wp:tab-list -->
+			<div role="tablist" class="wp-block-tab-list"><button type="button" role="tab">Description</button><button type="button" role="tab">Reviews</button></div>
+			<!-- /wp:tab-list -->
+
+			<!-- wp:tab-panels -->
+			<div class="wp-block-tab-panels"><!-- wp:tab-panel {"label":"Description"} -->
+			<section role="tabpanel" tabindex="0" class="wp-block-tab-panel"></section>
+			<!-- /wp:tab-panel -->
+
+			<!-- wp:tab-panel {"label":"Reviews","anchor":"reviews"} -->
+			<section role="tabpanel" tabindex="0" class="wp-block-tab-panel" id="reviews"></section>
+			<!-- /wp:tab-panel --></div>
+			<!-- /wp:tab-panels --></div>
+			<!-- /wp:tabs -->
+		BLOCK_CONTENT;
+
+		$processor = new WP_HTML_Tag_Processor( do_blocks( sprintf( $tabs_block, $saved_index ) ) );
+		$marked    = array();
+
+		while ( $processor->next_tag( array( 'class_name' => 'wp-block-tab-panel' ) ) ) {
+			$marked[] = (bool) $processor->has_class( 'is-awaiting-script' );
+		}
+
+		$this->assertSame( $expected, $marked );
+	}
+
+	/**
+	 * Data provider.
+	 *
+	 * @return array
+	 */
+	public function data_awaiting_script(): array {
+		return array(
+			'first tab active'              => array(
+				'saved_index' => 0,
+				'expected'    => array( false, true ),
+			),
+			'anchored tab active'           => array(
+				'saved_index' => 1,
+				'expected'    => array( true, false ),
+			),
+			'default tab past the last tab' => array(
+				'saved_index' => 2,
+				'expected'    => array( false, true ),
+			),
+		);
+	}
+
+	/**
 	 * A default tab index past the last tab, for example one left behind when
 	 * the default tab was removed, falls back to the first tab so that a panel
 	 * is still shown.
