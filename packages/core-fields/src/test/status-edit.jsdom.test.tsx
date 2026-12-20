@@ -68,4 +68,29 @@ describe( 'StatusView', () => {
 		render( <StatusView field={ field } item={ { status: 'trash' } } /> );
 		expect( screen.getByText( 'Trash' ) ).toBeInTheDocument();
 	} );
+
+	it( 'says that a post with a password is protected', () => {
+		render(
+			<StatusView
+				field={ field }
+				item={ { status: 'publish', password: 'enchilada' } }
+			/>
+		);
+		expect( screen.getByText( 'Published' ) ).toBeInTheDocument();
+		expect( screen.getByText( 'Password protected' ) ).toBeInTheDocument();
+		expect( screen.queryByText( /enchilada/ ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'says nothing about a password when the post has none', () => {
+		render(
+			<StatusView
+				field={ field }
+				item={ { status: 'publish', password: '' } }
+			/>
+		);
+		expect( screen.getByText( 'Published' ) ).toBeInTheDocument();
+		expect(
+			screen.queryByText( 'Password protected' )
+		).not.toBeInTheDocument();
+	} );
 } );

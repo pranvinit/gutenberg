@@ -13,3 +13,7 @@
 	/* Crop the empty edges of the 24px icon, so the gap sits next to the glyph. */
 	margin-inline: calc((var(--wpds-dimension-size-2xs) - var(--wpds-dimension-size-sm)) / 2);
 }
+
+.password {
+	color: var(--wpds-color-foreground-content-neutral-weak);
+}

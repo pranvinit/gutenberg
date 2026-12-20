@@ -1,3 +1,4 @@
+import { __ } from '@wordpress/i18n';
 import {
 	trash,
 	drafts,
@@ -5,8 +6,9 @@ import {
 	scheduled,
 	pending,
 	notAllowed,
+	lock,
 } from '@wordpress/icons';
-import { Icon, Stack } from '@wordpress/ui';
+import { Icon, Stack, Text } from '@wordpress/ui';
 import type { PostWithStatus } from './types';
 import styles from './style.module.css';
 
@@ -22,7 +24,8 @@ const ICONS: Record< string, typeof drafts > = {
 /*
  * The status of a post, laid out with `Stack` and `Icon` from `@wordpress/ui`. The labels come from the elements of the
  * field, declared on the server; the icons, which cannot be serialized, from
- * this module.
+ * this module. A password is not a status, so a post that has one says so on a
+ * line of its own.
  */
 export default function StatusView( {
 	item,
@@ -40,7 +43,7 @@ export default function StatusView( {
 	);
 	const label = status?.label || currentStatus;
 	const icon = ICONS[ currentStatus ];
-	return (
+	const statusView = (
 		<Stack direction="row" gap="xs" align="flex-start" justify="flex-start">
 			{ icon && (
 				<div className={ styles.icon }>
@@ -48,6 +51,28 @@ export default function StatusView( {
 				</div>
 			) }
 			<span>{ label }</span>
+		</Stack>
+	);
+
+	if ( ! item.password ) {
+		return statusView;
+	}
+
+	return (
+		<Stack direction="column" gap="xs">
+			{ statusView }
+			<Stack
+				direction="row"
+				gap="xs"
+				align="flex-start"
+				justify="flex-start"
+				className={ styles.password }
+			>
+				<div className={ styles.icon }>
+					<Icon icon={ lock } />
+				</div>
+				<Text variant="body-sm">{ __( 'Password protected' ) }</Text>
+			</Stack>
 		</Stack>
 	);
 }

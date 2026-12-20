@@ -312,9 +312,13 @@ test.describe( 'Post Summary', () => {
 			await admin.editPost( post.id );
 
 			const summary = await openPostSummary( { editor, page } );
-			await summary
-				.getByRole( 'button', { name: 'Edit Status' } )
-				.click();
+			const editStatus = summary.getByRole( 'button', {
+				name: 'Edit Status',
+			} );
+			await expect( editStatus ).toHaveAccessibleDescription(
+				/Published.*Password protected/
+			);
+			await editStatus.click();
 			await expect(
 				page.getByRole( 'checkbox', { name: 'Password protected' } )
 			).toBeChecked();
@@ -338,6 +342,7 @@ test.describe( 'Post Summary', () => {
 					)
 				)
 				.toBe( '' );
+			await expect( editStatus ).toHaveAccessibleDescription( 'Private' );
 		} );
 	} );
 
