@@ -310,6 +310,110 @@ test.describe( 'Navigation block - Frontend interactivity', () => {
 		} );
 	} );
 
+	test.describe( 'Drawer overlay', () => {
+		const createDrawerHeader = async ( requestUtils, attributes ) => {
+			const menu = await requestUtils.createNavigationMenu( {
+				title: 'Drawer menu',
+				content: `<!-- wp:navigation-link {"label":"Drawer item","type":"custom","url":"http://www.wordpress.org/"} /-->`,
+			} );
+			await requestUtils.createTemplate( 'wp_template_part', {
+				slug: 'header',
+				title: 'Header',
+				content: `<!-- wp:navigation ${ JSON.stringify( {
+					ref: menu.id,
+					overlayMenu: 'always',
+					overlayLayout: 'drawer',
+					...attributes,
+				} ) } /-->`,
+			} );
+		};
+
+		// Opens the overlay and returns its box once the opening animation,
+		// which moves it, has finished.
+		const openDrawer = async ( page ) => {
+			await page.goto( '/' );
+			await page.getByRole( 'button', { name: 'Open menu' } ).click();
+			const container = page.locator(
+				'.wp-block-navigation__responsive-container.is-menu-open'
+			);
+			await expect( container ).toBeVisible();
+			await expect
+				.poll( () =>
+					container.evaluate( ( element ) =>
+						element
+							.getAnimations()
+							.every(
+								( animation ) =>
+									animation.playState === 'finished'
+							)
+					)
+				)
+				.toBe( true );
+			return container.boundingBox();
+		};
+
+		test( 'opens on the end side with its width on a wide screen', async ( {
+			page,
+			requestUtils,
+		} ) => {
+			await createDrawerHeader( requestUtils, {
+				overlayDrawerWidth: '320px',
+			} );
+			await page.setViewportSize( { width: 1280, height: 800 } );
+
+			const box = await openDrawer( page );
+
+			expect( box.width ).toBeCloseTo( 320, 0 );
+			expect( box.x + box.width ).toBeCloseTo( 1280, 0 );
+		} );
+
+		test( 'opens on the start side when it is chosen', async ( {
+			page,
+			requestUtils,
+		} ) => {
+			await createDrawerHeader( requestUtils, {
+				overlayDrawerSide: 'start',
+				overlayDrawerWidth: '320px',
+			} );
+			await page.setViewportSize( { width: 1280, height: 800 } );
+
+			const box = await openDrawer( page );
+
+			expect( box.x ).toBeCloseTo( 0, 0 );
+			expect( box.width ).toBeCloseTo( 320, 0 );
+		} );
+
+		test( 'starts below the admin bar', async ( {
+			page,
+			requestUtils,
+		} ) => {
+			await createDrawerHeader( requestUtils, {} );
+			await page.setViewportSize( { width: 1280, height: 800 } );
+
+			// The test user is logged in, so the admin bar is shown.
+			const adminBar = await page.locator( '#wpadminbar' ).boundingBox();
+			const box = await openDrawer( page );
+
+			expect( box.y ).toBeCloseTo( adminBar.height, 0 );
+			expect( box.width ).toBeCloseTo( 400, 0 );
+		} );
+
+		test( 'covers the full screen on a narrow screen', async ( {
+			page,
+			requestUtils,
+		} ) => {
+			await createDrawerHeader( requestUtils, {
+				overlayDrawerWidth: '320px',
+			} );
+			await page.setViewportSize( { width: 480, height: 800 } );
+
+			const box = await openDrawer( page );
+
+			expect( box.x ).toBeCloseTo( 0, 0 );
+			expect( box.width ).toBeCloseTo( 480, 0 );
+		} );
+	} );
+
 	test.describe( 'Submenu mouse and keyboard interactions', () => {
 		test.beforeEach( async ( { admin, editor, requestUtils } ) => {
 			await admin.visitSiteEditor( {

@@ -953,6 +953,31 @@ $navigation-icon-size: 24px;
 	}
 }
 
+// A drawer overlay opens on one side of the screen from 600px up, and covers
+// the full screen below that, where there is no room beside it.
+@include break-small() {
+	.wp-block-navigation__responsive-container.is-menu-open.is-overlay-drawer {
+		inset-inline-start: auto;
+		inset-inline-end: 0;
+		inline-size: min(100%, var(--wp--navigation-overlay-drawer-width, 400px));
+	}
+
+	.wp-block-navigation__responsive-container.is-menu-open.is-overlay-drawer-start {
+		inset-inline-start: 0;
+		inset-inline-end: auto;
+	}
+
+	// Start the drawer below the admin bar, instead of opening behind it and
+	// pushing its content down.
+	.admin-bar .wp-block-navigation__responsive-container.is-menu-open.is-overlay-drawer {
+		top: var(--wp-admin--admin-bar--height, 0px);
+
+		.wp-block-navigation__responsive-dialog {
+			margin-top: 0;
+		}
+	}
+}
+
 // Prevent scrolling of the parent content when the modal is open.
 html.has-modal-open {
 	overflow: hidden;

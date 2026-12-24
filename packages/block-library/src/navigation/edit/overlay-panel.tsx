@@ -8,6 +8,7 @@ import OverlayTemplatePartSelector from './overlay-template-part-selector';
 import OverlayVisibilityControl from './overlay-visibility-control';
 import OverlayMenuPreviewButton from './overlay-menu-preview-button';
 import OverlayPreview from './overlay-preview';
+import OverlayLayoutControls from './overlay-layout-controls';
 import type { OverlayPanelProps } from '../types';
 
 /**
@@ -27,6 +28,9 @@ import type { OverlayPanelProps } from '../types';
  * @param props.isResponsive              Whether overlay menu is responsive.
  * @param props.currentTheme              Current theme stylesheet name.
  * @param props.hasOverlays               Whether any overlay template parts exist.
+ * @param props.overlayLayout             How the open overlay is laid out.
+ * @param props.overlayDrawerSide         The side the drawer opens on.
+ * @param props.overlayDrawerWidth        The width of the drawer.
  * @return The overlay panel component or null if overlay is disabled.
  */
 export default function OverlayPanel( {
@@ -43,6 +47,9 @@ export default function OverlayPanel( {
 	isResponsive,
 	currentTheme,
 	hasOverlays,
+	overlayLayout,
+	overlayDrawerSide,
+	overlayDrawerWidth,
 }: OverlayPanelProps ) {
 	const [ isCreatingOverlay, setIsCreatingOverlay ] = useState( false );
 
@@ -64,6 +71,15 @@ export default function OverlayPanel( {
 						setAttributes={ setAttributes }
 						overlayMenuPreviewClasses={ overlayMenuPreviewClasses }
 						overlayMenuPreviewId={ overlayMenuPreviewId }
+					/>
+				) }
+
+				{ overlayMenu !== 'never' && (
+					<OverlayLayoutControls
+						overlayLayout={ overlayLayout }
+						overlayDrawerSide={ overlayDrawerSide }
+						overlayDrawerWidth={ overlayDrawerWidth }
+						setAttributes={ setAttributes }
 					/>
 				) }
 

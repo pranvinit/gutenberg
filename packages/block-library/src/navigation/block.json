@@ -59,6 +59,17 @@
 		"overlay": {
 			"type": "string"
 		},
+		"overlayLayout": {
+			"type": "string",
+			"enum": [ "fullscreen", "drawer" ]
+		},
+		"overlayDrawerSide": {
+			"type": "string",
+			"enum": [ "start", "end" ]
+		},
+		"overlayDrawerWidth": {
+			"type": "string"
+		},
 		"icon": {
 			"type": "string",
 			"default": "handle"

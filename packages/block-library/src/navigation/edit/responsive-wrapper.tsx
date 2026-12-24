@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import clsx from 'clsx';
 import { close, Icon } from '@wordpress/icons';
 import { Button as WCButton } from '@wordpress/components';
@@ -22,6 +23,9 @@ export default function ResponsiveWrapper( {
 	icon,
 	overlay,
 	onNavigateToEntityRecord,
+	overlayLayout,
+	overlayDrawerSide,
+	overlayDrawerWidth,
 }: ResponsiveWrapperProps ) {
 	const currentTheme = useSelect(
 		( select ) => select( coreStore ).getCurrentTheme()?.stylesheet,
@@ -34,6 +38,7 @@ export default function ResponsiveWrapper( {
 
 	// Only apply overlay colors if there's no custom overlay template part.
 	const hasCustomOverlay = !! overlay;
+	const isDrawer = overlayLayout === 'drawer';
 
 	const responsiveContainerClasses = clsx(
 		'wp-block-navigation__responsive-container',
@@ -53,10 +58,14 @@ export default function ResponsiveWrapper( {
 		{
 			'is-menu-open': isOpen,
 			'hidden-by-default': isHiddenByDefault,
+			'is-overlay-drawer': isDrawer,
+			'is-overlay-drawer-start':
+				isDrawer && overlayDrawerSide === 'start',
+			'is-overlay-drawer-end': isDrawer && overlayDrawerSide !== 'start',
 		}
 	);
 
-	const styles = ! hasCustomOverlay
+	const colorStyles = ! hasCustomOverlay
 		? {
 				color: ( ! overlayTextColor?.slug &&
 					overlayTextColor?.color ) as string | undefined,
@@ -65,6 +74,14 @@ export default function ResponsiveWrapper( {
 					overlayBackgroundColor.color ) as string | undefined,
 			}
 		: {};
+
+	const styles = {
+		...colorStyles,
+		...( isDrawer &&
+			overlayDrawerWidth && {
+				'--wp--navigation-overlay-drawer-width': overlayDrawerWidth,
+			} ),
+	} as CSSProperties;
 
 	const openButtonClasses = clsx(
 		'wp-block-navigation__responsive-container-open',

@@ -190,4 +190,67 @@ describe( 'ResponsiveWrapper', () => {
 			} );
 		} );
 	} );
+	describe( 'Drawer layout', () => {
+		// The overlay container has no role or label to find it by.
+		const getContainer = () =>
+			// eslint-disable-next-line testing-library/no-node-access
+			document.getElementById( 'test-navigation-modal' )!;
+
+		it( 'covers the full screen when no layout is set', () => {
+			render(
+				<ResponsiveWrapper
+					{ ...defaultProps }
+					isOpen
+					overlayDrawerWidth="320px"
+				/>
+			);
+
+			expect( getContainer() ).not.toHaveClass( 'is-overlay-drawer' );
+			expect(
+				getContainer().style.getPropertyValue(
+					'--wp--navigation-overlay-drawer-width'
+				)
+			).toBe( '' );
+		} );
+
+		it( 'opens a drawer on the end side by default', () => {
+			render(
+				<ResponsiveWrapper
+					{ ...defaultProps }
+					isOpen
+					overlayLayout="drawer"
+				/>
+			);
+
+			expect( getContainer() ).toHaveClass(
+				'is-overlay-drawer',
+				'is-overlay-drawer-end'
+			);
+			expect( getContainer() ).not.toHaveClass(
+				'is-overlay-drawer-start'
+			);
+		} );
+
+		it( 'opens a drawer on the start side with its width', () => {
+			render(
+				<ResponsiveWrapper
+					{ ...defaultProps }
+					isOpen
+					overlayLayout="drawer"
+					overlayDrawerSide="start"
+					overlayDrawerWidth="320px"
+				/>
+			);
+
+			expect( getContainer() ).toHaveClass(
+				'is-overlay-drawer',
+				'is-overlay-drawer-start'
+			);
+			expect(
+				getContainer().style.getPropertyValue(
+					'--wp--navigation-overlay-drawer-width'
+				)
+			).toBe( '320px' );
+		} );
+	} );
 } );

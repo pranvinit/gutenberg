@@ -281,6 +281,9 @@ function Navigation( {
 		submenuVisibility,
 		overlayMenu,
 		overlay,
+		overlayLayout,
+		overlayDrawerSide,
+		overlayDrawerWidth,
 		showSubmenuIcon,
 		templateLock,
 		layout: {
@@ -987,6 +990,9 @@ function Navigation( {
 						isResponsive={ isResponsive }
 						currentTheme={ currentTheme }
 						hasOverlays={ hasOverlays }
+						overlayLayout={ overlayLayout }
+						overlayDrawerSide={ overlayDrawerSide }
+						overlayDrawerWidth={ overlayDrawerWidth }
 					/>
 				</InspectorControls>
 			) }
@@ -1056,6 +1062,9 @@ function Navigation( {
 						overlayTextColor={ overlayTextColor }
 						overlay={ overlay }
 						onNavigateToEntityRecord={ onNavigateToEntityRecord }
+						overlayLayout={ overlayLayout }
+						overlayDrawerSide={ overlayDrawerSide }
+						overlayDrawerWidth={ overlayDrawerWidth }
 					>
 						<UnsavedInnerBlocks
 							createNavigationMenu={ createNavigationMenu }
@@ -1220,6 +1229,9 @@ function Navigation( {
 									onNavigateToEntityRecord={
 										onNavigateToEntityRecord
 									}
+									overlayLayout={ overlayLayout }
+									overlayDrawerSide={ overlayDrawerSide }
+									overlayDrawerWidth={ overlayDrawerWidth }
 								>
 									{ isEntityAvailable &&
 										! isNavigationMenuReadOnly && (

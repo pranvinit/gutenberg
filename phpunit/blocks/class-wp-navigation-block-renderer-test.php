@@ -503,6 +503,187 @@ class WP_Navigation_Block_Renderer_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Renders a Navigation block that always shows its overlay.
+	 *
+	 * @param array  $attributes   Extra block attributes.
+	 * @param string $inner_blocks Inner blocks markup.
+	 * @return string The rendered block.
+	 */
+	private function render_navigation_with_overlay( $attributes, $inner_blocks = '<!-- wp:navigation-link {"label":"Home","url":"https://example.org"} /-->' ) {
+		$attributes = array_merge( array( 'overlayMenu' => 'always' ), $attributes );
+
+		return do_blocks( '<!-- wp:navigation ' . wp_json_encode( $attributes ) . ' -->' . $inner_blocks . '<!-- /wp:navigation -->' );
+	}
+
+	/**
+	 * Returns the opening tag attributes of the overlay container.
+	 *
+	 * @param string $html The rendered block.
+	 * @return array{class: string, style: ?string} The class and style attributes.
+	 */
+	private function get_overlay_container( $html ) {
+		$tags = new WP_HTML_Tag_Processor( $html );
+		$this->assertTrue( $tags->next_tag( array( 'class_name' => 'wp-block-navigation__responsive-container' ) ), 'The overlay container should be rendered.' );
+
+		return array(
+			'class' => (string) $tags->get_attribute( 'class' ),
+			'style' => $tags->get_attribute( 'style' ),
+		);
+	}
+
+	/**
+	 * An overlay that is not set to be a drawer keeps covering the full screen,
+	 * so blocks saved before the drawer layout render as before.
+	 *
+	 * @group navigation-renderer
+	 *
+	 * @covers WP_Navigation_Block_Renderer::get_responsive_container_markup
+	 */
+	public function test_overlay_without_a_layout_is_not_a_drawer() {
+		$container = $this->get_overlay_container( $this->render_navigation_with_overlay( array( 'overlayDrawerWidth' => '320px' ) ) );
+
+		$this->assertStringNotContainsString( 'is-overlay-drawer', $container['class'], 'An overlay without a layout should not be a drawer.' );
+		$this->assertStringNotContainsString( '--wp--navigation-overlay-drawer-width', (string) $container['style'], 'A drawer width should be ignored when the overlay is not a drawer.' );
+	}
+
+	/**
+	 * A drawer opens on the end side unless the start side is chosen.
+	 *
+	 * @group navigation-renderer
+	 *
+	 * @covers WP_Navigation_Block_Renderer::get_responsive_container_markup
+	 *
+	 * @dataProvider data_drawer_side
+	 *
+	 * @param array  $attributes     Block attributes.
+	 * @param string $expected_class The side class the container should have.
+	 * @param string $other_class    The side class the container should not have.
+	 */
+	public function test_drawer_overlay_opens_on_the_chosen_side( $attributes, $expected_class, $other_class ) {
+		$container = $this->get_overlay_container( $this->render_navigation_with_overlay( array_merge( array( 'overlayLayout' => 'drawer' ), $attributes ) ) );
+		$classes   = explode( ' ', $container['class'] );
+
+		$this->assertContains( 'is-overlay-drawer', $classes );
+		$this->assertContains( $expected_class, $classes );
+		$this->assertNotContains( $other_class, $classes );
+	}
+
+	/**
+	 * Data provider.
+	 *
+	 * @return array
+	 */
+	public function data_drawer_side() {
+		return array(
+			'no side set' => array( array(), 'is-overlay-drawer-end', 'is-overlay-drawer-start' ),
+			'end side'    => array( array( 'overlayDrawerSide' => 'end' ), 'is-overlay-drawer-end', 'is-overlay-drawer-start' ),
+			'start side'  => array( array( 'overlayDrawerSide' => 'start' ), 'is-overlay-drawer-start', 'is-overlay-drawer-end' ),
+		);
+	}
+
+	/**
+	 * Only a number with a unit the editor offers is output as the drawer width,
+	 * so that the attribute cannot carry any other CSS.
+	 *
+	 * @group navigation-renderer
+	 *
+	 * @covers WP_Navigation_Block_Renderer::get_responsive_container_markup
+	 *
+	 * @dataProvider data_drawer_width
+	 *
+	 * @param mixed       $width    The saved drawer width.
+	 * @param string|null $expected The width that should be output, or null for none.
+	 */
+	public function test_drawer_overlay_outputs_only_a_valid_width( $width, $expected ) {
+		$container = $this->get_overlay_container(
+			$this->render_navigation_with_overlay(
+				array(
+					'overlayLayout'      => 'drawer',
+					'overlayDrawerWidth' => $width,
+				)
+			)
+		);
+		$style     = (string) $container['style'];
+
+		if ( null === $expected ) {
+			$this->assertStringNotContainsString( '--wp--navigation-overlay-drawer-width', $style );
+		} else {
+			$this->assertStringContainsString( '--wp--navigation-overlay-drawer-width: ' . $expected, $style );
+		}
+	}
+
+	/**
+	 * Data provider.
+	 *
+	 * @return array
+	 */
+	public function data_drawer_width() {
+		return array(
+			'pixels'            => array( '320px', '320px' ),
+			'rem with decimals' => array( '22.5rem', '22.5rem' ),
+			'percent'           => array( '40%', '40%' ),
+			'viewport width'    => array( '35vw', '35vw' ),
+			'surrounding space' => array( ' 320px ', '320px' ),
+			'no unit'           => array( '320', null ),
+			'negative'          => array( '-320px', null ),
+			'other unit'        => array( '10cm', null ),
+			'function'          => array( 'calc(100% - 2rem)', null ),
+			'extra declaration' => array( '320px; color: red', null ),
+			'not a string'      => array( 320, null ),
+		);
+	}
+
+	/**
+	 * The drawer width sizes the overlay container, so it applies to a custom
+	 * overlay too, whose colors are left to the template part.
+	 *
+	 * @group navigation-renderer
+	 *
+	 * @covers WP_Navigation_Block_Renderer::get_responsive_container_markup
+	 */
+	public function test_drawer_overlay_applies_to_a_custom_overlay() {
+		$slug = 'test-drawer-overlay';
+		$this->create_navigation_overlay_template_part( $slug, '<!-- wp:paragraph --><p>Overlay content</p><!-- /wp:paragraph -->' );
+
+		$container = $this->get_overlay_container(
+			$this->render_navigation_with_overlay(
+				array(
+					'overlay'                => $slug,
+					'overlayLayout'          => 'drawer',
+					'overlayDrawerWidth'     => '320px',
+					'overlayBackgroundColor' => 'vivid-red',
+				)
+			)
+		);
+		$classes   = explode( ' ', $container['class'] );
+
+		$this->assertContains( 'disable-default-overlay', $classes );
+		$this->assertContains( 'is-overlay-drawer', $classes );
+		$this->assertSame( '--wp--navigation-overlay-drawer-width: 320px', $container['style'], 'Only the drawer width should be set on a custom overlay.' );
+	}
+
+	/**
+	 * The drawer width is added to the default overlay's own colors.
+	 *
+	 * @group navigation-renderer
+	 *
+	 * @covers WP_Navigation_Block_Renderer::get_responsive_container_markup
+	 */
+	public function test_drawer_overlay_keeps_the_overlay_colors() {
+		$container = $this->get_overlay_container(
+			$this->render_navigation_with_overlay(
+				array(
+					'overlayLayout'                => 'drawer',
+					'overlayDrawerWidth'           => '320px',
+					'customOverlayBackgroundColor' => '#ff0000',
+				)
+			)
+		);
+
+		$this->assertSame( 'background-color: #ff0000; --wp--navigation-overlay-drawer-width: 320px', $container['style'] );
+	}
+
+	/**
 	 * Test that the submenu detection of one navigation block is not reused for the
 	 * next navigation block rendered in the same request.
 	 *

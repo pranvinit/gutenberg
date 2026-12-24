@@ -256,6 +256,28 @@ export interface ClassicMenuRecord {
 	[ key: string ]: unknown;
 }
 
+/**
+ * How the open overlay is laid out: covering the screen, or as a drawer on one
+ * side of it.
+ */
+export type OverlayLayout = 'fullscreen' | 'drawer';
+
+/**
+ * The side a drawer opens on. Logical, so that the drawer follows the text
+ * direction.
+ */
+export type OverlayDrawerSide = 'start' | 'end';
+
+export interface OverlayDrawerProps {
+	overlayLayout?: OverlayLayout;
+	overlayDrawerSide?: OverlayDrawerSide;
+	overlayDrawerWidth?: string;
+}
+
+export interface OverlayLayoutControlsProps extends OverlayDrawerProps {
+	setAttributes: NavigationSetAttributes;
+}
+
 export interface NavigationMenuBlockAttributes {
 	[ key: string ]: unknown;
 	ref?: number;
@@ -269,6 +291,9 @@ export interface NavigationMenuBlockAttributes {
 	submenuVisibility?: string;
 	overlayMenu?: string;
 	overlay?: string;
+	overlayLayout?: OverlayLayout;
+	overlayDrawerSide?: OverlayDrawerSide;
+	overlayDrawerWidth?: string;
 	icon?: string;
 	hasIcon?: boolean;
 	__unstableLocation?: string;
@@ -341,7 +366,7 @@ export interface OverlayMenuPreviewButtonProps {
 	containerStyle?: Record< string, string | number | undefined >;
 }
 
-export interface OverlayPanelProps {
+export interface OverlayPanelProps extends OverlayDrawerProps {
 	overlayMenu?: string;
 	overlay?: string;
 	setAttributes: NavigationSetAttributes;
@@ -379,7 +404,7 @@ export interface PlaceholderPreviewProps {
 	isVisible?: boolean;
 }
 
-export interface ResponsiveWrapperProps {
+export interface ResponsiveWrapperProps extends OverlayDrawerProps {
 	children: ReactNode;
 	id: string;
 	isOpen: boolean;

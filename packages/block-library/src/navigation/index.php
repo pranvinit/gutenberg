@@ -737,6 +737,7 @@ class WP_Navigation_Block_Renderer {
 	 * @param bool  $is_hidden_by_default Whether the responsive menu is hidden by default.
 	 * @param bool  $has_custom_overlay   Whether a custom overlay is used.
 	 * @param array $colors               The colors array.
+	 * @param array $attributes           The block attributes.
 	 * @return array Returns the responsive container classes.
 	 *
 	 * @phpstan-param array{
@@ -744,7 +745,7 @@ class WP_Navigation_Block_Renderer {
 	 *     ...
 	 * } $colors
 	 */
-	private static function get_responsive_container_classes( $is_hidden_by_default, $has_custom_overlay, $colors ) {
+	private static function get_responsive_container_classes( $is_hidden_by_default, $has_custom_overlay, $colors, $attributes = array() ) {
 		$responsive_container_classes = array( 'wp-block-navigation__responsive-container' );
 
 		if ( $is_hidden_by_default ) {
@@ -759,7 +760,49 @@ class WP_Navigation_Block_Renderer {
 			$responsive_container_classes[] = implode( ' ', $colors['overlay_css_classes'] );
 		}
 
+		if ( self::is_overlay_drawer( $attributes ) ) {
+			$responsive_container_classes[] = 'is-overlay-drawer';
+			// The drawer opens on the end side unless the start side is chosen.
+			$responsive_container_classes[] = isset( $attributes['overlayDrawerSide'] ) && 'start' === $attributes['overlayDrawerSide']
+				? 'is-overlay-drawer-start'
+				: 'is-overlay-drawer-end';
+		}
+
 		return $responsive_container_classes;
+	}
+
+	/**
+	 * Whether the open overlay is laid out as a drawer on one side of the
+	 * screen, rather than covering it.
+	 *
+	 * @since 7.3.0
+	 *
+	 * @param array $attributes The block attributes.
+	 * @return bool Returns whether the overlay is a drawer.
+	 */
+	private static function is_overlay_drawer( $attributes ) {
+		return isset( $attributes['overlayLayout'] ) && 'drawer' === $attributes['overlayLayout'];
+	}
+
+	/**
+	 * Get the width of a drawer overlay, if a valid one is set.
+	 *
+	 * Only a non-negative number with one of the units the editor offers is
+	 * accepted, so that the value cannot carry any other CSS.
+	 *
+	 * @since 7.3.0
+	 *
+	 * @param array $attributes The block attributes.
+	 * @return string Returns the drawer width, or an empty string.
+	 */
+	private static function get_overlay_drawer_width( $attributes ) {
+		if ( ! self::is_overlay_drawer( $attributes ) || ! isset( $attributes['overlayDrawerWidth'] ) || ! is_string( $attributes['overlayDrawerWidth'] ) ) {
+			return '';
+		}
+
+		$width = trim( $attributes['overlayDrawerWidth'] );
+
+		return preg_match( '/^(?:\d+|\d*\.\d+)(?:px|rem|em|%|vw)$/', $width ) ? $width : '';
 	}
 
 	/**
@@ -769,6 +812,7 @@ class WP_Navigation_Block_Renderer {
 	 *
 	 * @param bool  $has_custom_overlay Whether a custom overlay is used.
 	 * @param array $colors             The colors array.
+	 * @param array $attributes         The block attributes.
 	 * @return string Returns the overlay inline styles.
 	 *
 	 * @phpstan-param array{
@@ -776,9 +820,19 @@ class WP_Navigation_Block_Renderer {
 	 *     ...
 	 * } $colors
 	 */
-	private static function get_overlay_inline_styles( $has_custom_overlay, $colors ) {
-		$overlay_inline_styles = $has_custom_overlay ? '' : esc_attr( safecss_filter_attr( $colors['overlay_inline_styles'] ) );
-		return ( ! empty( $overlay_inline_styles ) ) ? "style=\"$overlay_inline_styles\"" : '';
+	private static function get_overlay_inline_styles( $has_custom_overlay, $colors, $attributes = array() ) {
+		// Don't apply overlay colors if using a custom overlay template part.
+		// The custom overlay is responsible for its own styling.
+		$declarations = $has_custom_overlay ? array() : array( rtrim( safecss_filter_attr( $colors['overlay_inline_styles'] ), '; ' ) );
+
+		// The drawer width applies to custom overlays too, as it sizes the container.
+		$drawer_width = self::get_overlay_drawer_width( $attributes );
+		if ( '' !== $drawer_width ) {
+			$declarations[] = '--wp--navigation-overlay-drawer-width: ' . $drawer_width;
+		}
+
+		$overlay_inline_styles = implode( '; ', array_filter( $declarations ) );
+		return ( '' !== $overlay_inline_styles ) ? 'style="' . esc_attr( $overlay_inline_styles ) . '"' : '';
 	}
 
 	/**
@@ -829,7 +883,7 @@ class WP_Navigation_Block_Renderer {
 
 		$has_custom_overlay = ! empty( $overlay_blocks_html );
 
-		$responsive_container_classes = self::get_responsive_container_classes( $is_hidden_by_default, $has_custom_overlay, $colors );
+		$responsive_container_classes = self::get_responsive_container_classes( $is_hidden_by_default, $has_custom_overlay, $colors, $attributes );
 
 		$open_button_classes = array(
 			'wp-block-navigation__responsive-container-open',
@@ -891,9 +945,9 @@ class WP_Navigation_Block_Renderer {
 			}
 		}
 
-		// Don't apply overlay inline styles if using a custom overlay template part.
-		// The custom overlay is responsible for its own styling.
-		$overlay_inline_styles = self::get_overlay_inline_styles( $has_custom_overlay, $colors );
+		// A custom overlay template part gets no overlay colors, as it is
+		// responsible for its own styling, but a drawer still gets its width.
+		$overlay_inline_styles = self::get_overlay_inline_styles( $has_custom_overlay, $colors, $attributes );
 
 		if ( $has_custom_overlay ) {
 			$custom_overlay_markup = sprintf(

@@ -55,6 +55,9 @@ _Defined via the [`attributes`](https://developer.wordpress.org/block-editor/ref
 | `submenuVisibility` | `string` | `"hover"` | [Enum](https://developer.wordpress.org/block-editor/reference-guides/block-api/block-attributes/#enum-validation): `hover`, `click`, `always` |
 | `overlayMenu` | `string` | `"mobile"` | — |
 | `overlay` | `string` | — | — |
+| `overlayLayout` | `string` | — | [Enum](https://developer.wordpress.org/block-editor/reference-guides/block-api/block-attributes/#enum-validation): `fullscreen`, `drawer` |
+| `overlayDrawerSide` | `string` | — | [Enum](https://developer.wordpress.org/block-editor/reference-guides/block-api/block-attributes/#enum-validation): `start`, `end` |
+| `overlayDrawerWidth` | `string` | — | — |
 | `icon` | `string` | `"handle"` | — |
 | `hasIcon` | `boolean` | `true` | — |
 | `__unstableLocation` | `string` | — | — |
